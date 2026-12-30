@@ -1,16 +1,10 @@
-from loc_gia import (
-    add_product,
-    check_price,
-    filter_below,
-    filter_from,
-    filter_range,
-    format_price,
-    make_catalog,
-    suggest_budget,
-)
+"""Chương trình menu dòng lệnh lọc sản phẩm theo giá Nguyễn Kim. Chạy: python main.py"""
+from loc_gia import make_catalog, money, check_price, in_range, below, at_least, suggest, add_product
 
 
-def print_menu():
+def show_menu():
+    """Có sẵn. In menu chính."""
+    print()
     print("===== NGUYỄN KIM - LỌC SẢN PHẨM THEO GIÁ =====")
     print("1. Xem danh mục")
     print("2. Lọc theo giá")
@@ -19,112 +13,85 @@ def print_menu():
     print("5. Thoát")
 
 
-def format_item(item):
+def show_rows(rows):
+    """Có sẵn. In từng dòng "1. NK1007 | Nồi chiên không dầu | 2.490.000đ" và dòng tổng."""
+    for k, (price, code, name) in enumerate(rows, 1):
+        print("%d. %s | %s | %s" % (k, code, name, money(price)))
+    print("Có %d sản phẩm" % len(rows))
+
+
+def format_one(item):
+    """Định dạng một sản phẩm cho dòng gợi ý ngân sách."""
+    if item is None:
+        return "không có"
     price, code, name = item
-    return f"{code} | {name} | {format_price(price)}"
+    return "%s | %s | %s" % (code, name, money(price))
 
 
-def print_catalog(rows):
-    for i, item in enumerate(rows, start=1):
-        print(f"{i}. {format_item(item)}")
-    print(f"Có {len(rows)} sản phẩm")
-
-
-def handle_filter(catalog):
+def filter_menu(catalog):
+    """Menu phụ lọc giá: 1 trong khoảng, 2 dưới mức giá, 3 từ mức giá trở lên, 4 quay lại."""
     print("1. Trong khoảng giá")
     print("2. Dưới mức giá")
     print("3. Từ mức giá trở lên")
     print("4. Quay lại")
-    try:
-        sub_choice = input("Chọn cách lọc (1-4): ").strip()
-    except EOFError:
+    choice = input("Chọn cách lọc (1-4): ").strip()
+    if choice == "4":
         return
-    if sub_choice == "4":
-        return
-    if sub_choice not in ("1", "2", "3"):
+    if choice not in ("1", "2", "3"):
         print("Lỗi: Lựa chọn lọc phải từ 1 đến 4")
         return
-    if sub_choice == "1":
-        try:
-            raw_low = input("Giá từ: ")
-            raw_high = input("Giá đến: ")
-        except EOFError:
-            return
-        low = check_price(raw_low)
-        high = check_price(raw_high)
-        if low is None or high is None:
-            print("Lỗi: Giá phải là số nguyên từ 0 đến 200000000")
-            return
-        if low > high:
-            print(f"Lỗi: Khoảng giá không hợp lệ: {format_price(low)} - {format_price(high)}")
-            return
-        print_catalog(filter_range(catalog, low, high))
-    elif sub_choice == "2":
-        try:
-            raw_limit = input("Dưới mức giá: ")
-        except EOFError:
-            return
-        limit = check_price(raw_limit)
-        if limit is None:
-            print("Lỗi: Giá phải là số nguyên từ 0 đến 200000000")
-            return
-        print_catalog(filter_below(catalog, limit))
-    elif sub_choice == "3":
-        try:
-            raw_min = input("Từ mức giá: ")
-        except EOFError:
-            return
-        min_price = check_price(raw_min)
-        if min_price is None:
-            print("Lỗi: Giá phải là số nguyên từ 0 đến 200000000")
-            return
-        print_catalog(filter_from(catalog, min_price))
+    try:
+        if choice == "1":
+            low = check_price(input("Giá từ: "))
+            high = check_price(input("Giá đến: "))
+            show_rows(in_range(catalog, low, high))
+        elif choice == "2":
+            price = check_price(input("Dưới mức giá: "))
+            show_rows(below(catalog, price))
+        elif choice == "3":
+            price = check_price(input("Từ mức giá: "))
+            show_rows(at_least(catalog, price))
+    except ValueError as err:
+        print("Lỗi:", err)
 
 
 def main():
+    """Vòng lặp menu: đọc lựa chọn 1-5; lỗi dữ liệu in "Lỗi: <thông báo>"."""
     catalog = make_catalog()
+    # Tập mã sản phẩm giúp kiểm tra trùng mã trong O(1) khi thêm mới.
+    codes = {row[1] for row in catalog}
     while True:
-        print_menu()
+        show_menu()
         try:
             choice = input("Chọn chức năng (1-5): ").strip()
         except EOFError:
             break
         if choice == "1":
-            print_catalog(catalog)
+            show_rows(catalog)
         elif choice == "2":
-            handle_filter(catalog)
+            filter_menu(catalog)
         elif choice == "3":
             try:
-                raw_budget = input("Ngân sách: ")
-            except EOFError:
-                break
-            budget = check_price(raw_budget)
-            if budget is None:
-                print("Lỗi: Giá phải là số nguyên từ 0 đến 200000000")
-            else:
-                best_fit, next_over = suggest_budget(catalog, budget)
-                fit_text = format_item(best_fit) if best_fit is not None else "không có"
-                over_text = format_item(next_over) if next_over is not None else "không có"
-                print(f"Vừa túi tiền nhất: {fit_text}")
-                print(f"Rẻ nhất vượt ngân sách: {over_text}")
+                budget = check_price(input("Ngân sách: "))
+                best, nxt = suggest(catalog, budget)
+                print("Vừa túi tiền nhất:", format_one(best))
+                print("Rẻ nhất vượt ngân sách:", format_one(nxt))
+            except ValueError as err:
+                print("Lỗi:", err)
         elif choice == "4":
             try:
-                raw_price = input("Giá: ")
-                raw_code = input("Mã sản phẩm: ")
-                raw_name = input("Tên sản phẩm: ")
-            except EOFError:
-                break
-            ok, _, message = add_product(catalog, raw_price, raw_code, raw_name)
-            if ok:
-                print(message)
-            else:
-                print(f"Lỗi: {message}")
+                price_text = input("Giá: ")
+                code = input("Mã sản phẩm: ")
+                name = input("Tên sản phẩm: ")
+                item, pos = add_product(catalog, codes, price_text, code, name)
+                print("Đã thêm %s ở vị trí %d" % (item[1], pos + 1))
+            except ValueError as err:
+                print("Lỗi:", err)
         elif choice == "5":
-            print("Đã thoát chương trình")
+            print("Danh mục có %d sản phẩm. Tạm biệt!" % len(catalog))
             break
         else:
-            print("Lỗi: Vui lòng chọn từ 1 đến 5")
-        print()
+            print("Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 5.")
 
 
 if __name__ == "__main__":

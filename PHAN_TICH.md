@@ -32,8 +32,8 @@ Bẫy 5 danh mục lớn:
 - Khởi tạo catalog bằng make_catalog.
 - Lặp vô hạn: in menu chính, đọc lựa chọn.
 - Chọn 1: in toàn bộ catalog.
-- Chọn 2: in menu phụ lọc, kiểm tra giá và gọi filter_range, filter_below hoặc filter_from.
-- Chọn 3: kiểm tra ngân sách, gọi suggest_budget và in hai dòng gợi ý.
+- Chọn 2: in menu phụ lọc, kiểm tra giá và gọi in_range, below hoặc at_least.
+- Chọn 3: kiểm tra ngân sách, gọi suggest và in hai dòng gợi ý.
 - Chọn 4: đọc giá, mã, tên, gọi add_product và in kết quả hoặc lỗi.
 - Chọn 5: thoát; chọn sai: báo lỗi và quay lại menu.
 
@@ -41,10 +41,10 @@ Bẫy 5 danh mục lớn:
 
 - Vì mỗi phần tử trong catalog có 3 trường giá, mã, tên, còn mốc tìm chỉ có 1 trường là giá, nên trong Python bộ 1 phần tử ngắn hơn sẽ luôn đứng trước bộ 3 phần tử có cùng giá.
 - Mốc của từng truy vấn:
-  - filter_range: đầu là mốc low_price, cuối là mốc high_price + 1.
-  - filter_below: cuối là mốc limit_price.
-  - filter_from: đầu là mốc min_price.
-  - suggest_budget: tìm idx tại mốc budget + 1; vừa túi tiền là idx - 1 nếu idx > 0; vượt ngân sách là idx nếu idx < n.
+  - in_range: đầu là mốc low, cuối là mốc high + 1.
+  - below: cuối là mốc price.
+  - at_least: đầu là mốc price.
+  - suggest: tìm idx tại mốc budget + 1; vừa túi tiền là idx - 1 nếu idx > 0; vượt ngân sách là idx nếu idx < n.
 
 Bảng vị trí bisect_left trên 8 sản phẩm mẫu:
 - Mốc 3.990.000: vị trí 1
@@ -61,4 +61,4 @@ Bảng vị trí bisect_left trên 8 sản phẩm mẫu:
 
 - Các hàm lọc: bisect_left tốn O của log n; cắt lát trả về k sản phẩm tốn O của k nên tổng là O của log n + k.
 - Gợi ý ngân sách: bisect_left tốn O của log n, lấy 2 phần tử kề nhau tốn O của 1 nên tổng là O của log n.
-- Thêm sản phẩm: kiểm tra trùng mã tốn O của n, tìm vị trí chèn bằng bisect_left tốn O của log n, chèn vào list phải dịch phần tử phía sau tốn O của n nên tổng là O của n.
+- Thêm sản phẩm: kiểm tra trùng mã bằng set codes tốn O của 1, tìm vị trí chèn bằng bisect_left tốn O của log n, chèn vào list phải dịch phần tử phía sau tốn O của n nên tổng là O của n.
